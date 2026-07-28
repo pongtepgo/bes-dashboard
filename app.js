@@ -675,18 +675,8 @@ function renderRow(m) {
                 </div>
             </td>
             <td>${typeBadge}</td>
-            <td>
-                <div class="cell-mission-type">
-                    ${m.mission_type || '-'}
-                    ${m.mission_sub ? `<div class="mission-sub">${m.mission_sub}</div>` : ''}
-                </div>
-            </td>
-            <td>
-                <div class="cell-mission-type">
-                    <strong>${m.mission_code || '-'}</strong>
-                    ${m.mission_sub ? `<div class="mission-sub">${m.mission_sub}</div>` : ''}
-                </div>
-            </td>
+            <td>${m.mission_type || '-'}</td>
+            <td><strong>${m.mission_code || '-'}</strong></td>
             <td>${m.incident ? `<a href="#" class="incident-link">${m.incident}</a>` : '<span class="cell-dash">-</span>'}</td>
             <td>${m.diagnosis || '<span class="cell-dash">-</span>'}</td>
             <td>${m.origin || '<span class="cell-dash">-</span>'}</td>
