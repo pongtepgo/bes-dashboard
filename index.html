@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BES Dashboard - Bangkok Emergency Service</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚑</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-icons">
+            <button class="sidebar-icon" title="Call Request">📞</button>
+            <button class="sidebar-icon" title="Video">📹</button>
+            <button class="sidebar-icon active" title="Dashboard">📊</button>
+            <button class="sidebar-icon" title="Dispatch">🚑</button>
+            <button class="sidebar-icon" title="Map">🗺️</button>
+            <button class="sidebar-icon" title="Reports">📄</button>
+        </div>
+        <div class="sidebar-bottom">
+            <button class="sidebar-icon" title="Home">🏠</button>
+            <button class="sidebar-icon" title="Settings">⚙️</button>
+            <button class="sidebar-icon" title="Chat">💬</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <!-- Top Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="header-logo-area">
+                    <div class="logo-icon">🚑</div>
+                    <div class="header-brand">
+                        <span class="brand-sub">BANGKOK EMERGENCY SERVICE</span>
+                        <span class="brand-main">BANGKOK EMERGENCY SERVICE</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-datetime">
+                    <span id="header-date">Date: 28 ก.ค. 2026</span>
+                    <span id="header-time">เวลา: 13:26 น.</span>
+                </div>
+                <div class="header-actions">
+                    <button class="header-btn btn-call-req">Call Request</button>
+                    <button class="header-btn btn-ems">EMS</button>
+                    <button class="header-btn btn-non-ems">NON-EMS</button>
+                    <button class="header-btn btn-fault">Fault Call</button>
+                </div>
+                <div class="header-user">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=random&size=36" alt="User" class="user-avatar">
+                </div>
+            </div>
+        </header>
+
+        <!-- Sub Header -->
+        <div class="sub-header">
+            <div class="sub-header-left">
+                <h1 class="brief-title">MEDEVAC CASES LIST</h1>
+                <p class="brief-sub" id="brief-subtitle">Summary missions</p>
+            </div>
+            <div class="sub-header-right">
+                <div class="date-range-filter">
+                    <div class="date-input-group">
+                        <label>Start Date/Time</label>
+                        <input type="datetime-local" id="filter-start-date" onchange="filterByDateRange()">
+                    </div>
+                    <div class="date-input-group">
+                        <label>End Date/Time</label>
+                        <input type="datetime-local" id="filter-end-date" onchange="filterByDateRange()">
+                    </div>
+                    <button class="btn-clear-date" onclick="clearDateFilter()">✕ Clear</button>
+                </div>
+                <div class="resource-filter">
+                    <label>Service Type</label>
+                    <select id="resource-select" onchange="filterByResource(this.value)">
+                        <option value="all">All</option>
+                        <option value="IFT-IN">IFT-IN</option>
+                        <option value="IFT-OUT">IFT-OUT</option>
+                        <option value="OTHER">OTHER</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <div class="filter-left">
+                <div class="staff-filter-group">
+                    <div class="staff-filter">
+                        <label>MCD</label>
+                        <select id="filter-mcd1">
+                            <option value="">-- เลือก --</option>
+                            <option value="นพ.สมชาย รักษาดี">นพ.สมชาย รักษาดี</option>
+                            <option value="นพ.วิทยา ใจเย็น">นพ.วิทยา ใจเย็น</option>
+                            <option value="พญ.มาลี สุขภาพดี">พญ.มาลี สุขภาพดี</option>
+                            <option value="นพ.ประเสริฐ กล้าหาญ">นพ.ประเสริฐ กล้าหาญ</option>
+                        </select>
+                    </div>
+                    <div class="staff-filter">
+                        <label>MCN</label>
+                        <select id="filter-mcn">
+                            <option value="">-- เลือก --</option>
+                            <option value="พว.สุภาพร ใจดี">พว.สุภาพร ใจดี</option>
+                            <option value="พว.นิตยา รักษ์พยาบาล">พว.นิตยา รักษ์พยาบาล</option>
+                            <option value="พว.อรุณี แสงทอง">พว.อรุณี แสงทอง</option>
+                            <option value="พว.จิราภรณ์ เมตตา">พว.จิราภรณ์ เมตตา</option>
+                        </select>
+                    </div>
+                    <div class="staff-filter">
+                        <label>Medevac Supervisor</label>
+                        <select id="filter-supervisor">
+                            <option value="">-- เลือก --</option>
+                            <option value="คุณอนันต์ ศรีสุข">คุณอนันต์ ศรีสุข</option>
+                            <option value="คุณวิภา จันทร์เพ็ญ">คุณวิภา จันทร์เพ็ญ</option>
+                            <option value="คุณธนา พลศักดิ์">คุณธนา พลศักดิ์</option>
+                            <option value="คุณปิยะ รักงาน">คุณปิยะ รักงาน</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-right">
+                <button class="btn-refresh" onclick="loadDashboard()">Refresh 18</button>
+            </div>
+        </div>
+
+        <!-- Status Cards -->
+        <div class="status-cards">
+            <div class="status-card card-total" onclick="filterByStatus('all')">
+                <span class="card-label">Total</span>
+                <span class="card-value" id="count-total">18</span>
+            </div>
+            <div class="status-card card-new" onclick="filterByStatus('On Request')">
+                <span class="card-label">New Request</span>
+                <span class="card-value" id="count-new">4</span>
+            </div>
+            <div class="status-card card-inprogress" onclick="filterByStatus('In Progress')">
+                <span class="card-label">In Progress</span>
+                <span class="card-value" id="count-inprogress">8</span>
+            </div>
+            <div class="status-card card-onmission" onclick="filterByStatus('On Mission')">
+                <span class="card-label">On Mission</span>
+                <span class="card-value" id="count-onmission">6</span>
+            </div>
+            <div class="status-card card-completed" onclick="filterByStatus('Completed')">
+                <span class="card-label">Completed</span>
+                <span class="card-value" id="count-completed">0</span>
+            </div>
+            <div class="status-card card-return" onclick="filterByStatus('Required Review')">
+                <span class="card-label">Required Review</span>
+                <span class="card-value" id="count-return">0</span>
+            </div>
+        </div>
+
+        <!-- Sub-Status Cards (In Progress breakdown) -->
+        <div class="sub-status-cards" id="sub-status-cards-inprogress" style="display:none;">
+            <div class="sub-status-label">In Progress breakdown:</div>
+            <div class="sub-status-card sub-inprogress" onclick="filterBySubStatus('In Progress', 'MCD Consult')">
+                <span class="sub-card-label">MCD Consult</span>
+                <span class="sub-card-value" id="count-sub-mcd">0</span>
+            </div>
+            <div class="sub-status-card sub-inprogress" onclick="filterBySubStatus('In Progress', 'Financial Process')">
+                <span class="sub-card-label">Financial Process</span>
+                <span class="sub-card-value" id="count-sub-financial">0</span>
+            </div>
+            <div class="sub-status-card sub-inprogress" onclick="filterBySubStatus('In Progress', 'Referral Planning')">
+                <span class="sub-card-label">Referral Planning</span>
+                <span class="sub-card-value" id="count-sub-referral">0</span>
+            </div>
+            <div class="sub-status-card sub-inprogress" onclick="filterBySubStatus('In Progress', 'Transport Request')">
+                <span class="sub-card-label">Transport Request</span>
+                <span class="sub-card-value" id="count-sub-transport">0</span>
+            </div>
+        </div>
+
+        <!-- Sub-Status Cards (On Mission breakdown) -->
+        <div class="sub-status-cards sub-status-onmission" id="sub-status-cards-onmission" style="display:none;">
+            <div class="sub-status-label">On Mission breakdown:</div>
+            <div class="sub-status-card sub-onmission" onclick="filterBySubStatus('On Mission', 'BDMS Response')">
+                <span class="sub-card-label">BDMS Response</span>
+                <span class="sub-card-value" id="count-sub-response">0</span>
+            </div>
+            <div class="sub-status-card sub-onmission" onclick="filterBySubStatus('On Mission', 'BDMS Transport')">
+                <span class="sub-card-label">BDMS Transport</span>
+                <span class="sub-card-value" id="count-sub-transport-om">0</span>
+            </div>
+            <div class="sub-status-card sub-onmission" onclick="filterBySubStatus('On Mission', 'NON-BDMS Transport')">
+                <span class="sub-card-label">NON-BDMS Transport</span>
+                <span class="sub-card-value" id="count-sub-nonbdms">0</span>
+            </div>
+        </div>
+
+        <!-- Mission List Section -->
+        <div class="mission-section">
+            <div class="mission-header">
+                <h2>Mission List</h2>
+                <div class="mission-actions">
+                    <button class="btn-action btn-report">📄 Daily Report</button>
+                    <button class="btn-action btn-columns">⚙ Column</button>
+                </div>
+            </div>
+
+            <!-- Fixed Wing Group -->
+            <div class="mission-group">
+                <div class="group-header" onclick="toggleGroup('fixed-wing')">
+                    <span class="group-toggle" id="toggle-fixed-wing">▶</span>
+                    <span class="group-title">✈️ Fixed Wing</span>
+                    <span class="group-count" id="count-fixed-wing">0</span>
+                </div>
+                <div class="group-content collapsed" id="group-fixed-wing">
+                    <div class="table-container">
+                        <table class="mission-table">
+                            <thead>
+                                <tr>
+                                    <th>DATE/TIME</th>
+                                    <th>TYPE</th>
+                                    <th>MISSION TYPE</th>
+                                    <th>CASE ID</th>
+                                    <th>PATIENT HN/NAME</th>
+                                    <th>DIAGNOSIS</th>
+                                    <th>ORIGIN</th>
+                                    <th>DESTINATION</th>
+                                    <th>START DATE/TIME</th>
+                                    <th>END DATE/TIME</th>
+                                    <th>PHYSICIAN</th>
+                                    <th>NURSE</th>
+                                    <th>PAYOR</th>
+                                    <th>STATUS</th>
+                                    <th>DETAIL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-fixed-wing"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rotor Wing Group -->
+            <div class="mission-group">
+                <div class="group-header" onclick="toggleGroup('rotor-wing')">
+                    <span class="group-toggle" id="toggle-rotor-wing">▶</span>
+                    <span class="group-title">🚁 Rotor Wing</span>
+                    <span class="group-count" id="count-rotor-wing">0</span>
+                </div>
+                <div class="group-content collapsed" id="group-rotor-wing">
+                    <div class="table-container">
+                        <table class="mission-table">
+                            <thead>
+                                <tr>
+                                    <th>DATE/TIME</th>
+                                    <th>TYPE</th>
+                                    <th>MISSION TYPE</th>
+                                    <th>CASE ID</th>
+                                    <th>PATIENT HN/NAME</th>
+                                    <th>DIAGNOSIS</th>
+                                    <th>ORIGIN</th>
+                                    <th>DESTINATION</th>
+                                    <th>START DATE/TIME</th>
+                                    <th>END DATE/TIME</th>
+                                    <th>PHYSICIAN</th>
+                                    <th>NURSE</th>
+                                    <th>PAYOR</th>
+                                    <th>STATUS</th>
+                                    <th>DETAIL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rotor-wing"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medical Escort Group -->
+            <div class="mission-group">
+                <div class="group-header" onclick="toggleGroup('medical-escort')">
+                    <span class="group-toggle" id="toggle-medical-escort">▶</span>
+                    <span class="group-title">👨‍⚕️ Medical Escort</span>
+                    <span class="group-count" id="count-medical-escort">0</span>
+                </div>
+                <div class="group-content collapsed" id="group-medical-escort">
+                    <div class="table-container">
+                        <table class="mission-table">
+                            <thead>
+                                <tr>
+                                    <th>DATE/TIME</th>
+                                    <th>TYPE</th>
+                                    <th>MISSION TYPE</th>
+                                    <th>CASE ID</th>
+                                    <th>PATIENT HN/NAME</th>
+                                    <th>DIAGNOSIS</th>
+                                    <th>ORIGIN</th>
+                                    <th>DESTINATION</th>
+                                    <th>START DATE/TIME</th>
+                                    <th>END DATE/TIME</th>
+                                    <th>PHYSICIAN</th>
+                                    <th>NURSE</th>
+                                    <th>PAYOR</th>
+                                    <th>STATUS</th>
+                                    <th>DETAIL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-medical-escort"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ground Group -->
+            <div class="mission-group">
+                <div class="group-header" onclick="toggleGroup('ground')">
+                    <span class="group-toggle" id="toggle-ground">▶</span>
+                    <span class="group-title">🚑 Ground</span>
+                    <span class="group-count" id="count-ground">0</span>
+                </div>
+                <div class="group-content collapsed" id="group-ground">
+                    <div class="table-container">
+                        <table class="mission-table">
+                            <thead>
+                                <tr>
+                                    <th>DATE/TIME</th>
+                                    <th>TYPE</th>
+                                    <th>MISSION TYPE</th>
+                                    <th>CASE ID</th>
+                                    <th>PATIENT HN/NAME</th>
+                                    <th>DIAGNOSIS</th>
+                                    <th>ORIGIN</th>
+                                    <th>DESTINATION</th>
+                                    <th>START DATE/TIME</th>
+                                    <th>END DATE/TIME</th>
+                                    <th>PHYSICIAN</th>
+                                    <th>NURSE</th>
+                                    <th>PAYOR</th>
+                                    <th>STATUS</th>
+                                    <th>DETAIL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-ground"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
