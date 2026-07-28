@@ -637,12 +637,22 @@ const missionGroups = {
 };
 
 // ─── Render Grouped Tables ──────────────────────────────────────────────────
+let groupSortState = {};
+
 function renderGroupedTables(data) {
     Object.keys(missionGroups).forEach(groupKey => {
         const group = missionGroups[groupKey];
-        const filtered = data.filter(m => m.mission_type === group.match);
+        let filtered = data.filter(m => m.mission_type === group.match);
         const tbody = document.getElementById(`tbody-${groupKey}`);
         const countEl = document.getElementById(`count-${groupKey}`);
+
+        // Apply sort (default: datetime descending - newest first)
+        const sortState = groupSortState[groupKey] || { col: 'datetime', asc: false };
+        filtered.sort((a, b) => {
+            const va = new Date(a[sortState.col] || '').getTime() || 0;
+            const vb = new Date(b[sortState.col] || '').getTime() || 0;
+            return sortState.asc ? va - vb : vb - va;
+        });
 
         countEl.textContent = filtered.length;
 
@@ -658,6 +668,32 @@ function renderGroupedTables(data) {
             tbody.innerHTML = filtered.map(m => renderRow(m)).join('');
         }
     });
+}
+
+function sortGroup(groupKey, colField) {
+    const current = groupSortState[groupKey];
+    if (current && current.col === colField) {
+        groupSortState[groupKey] = { col: colField, asc: !current.asc };
+    } else {
+        groupSortState[groupKey] = { col: colField, asc: true };
+    }
+    // Re-render with current data
+    const currentFiltered = getCurrentFilteredData();
+    renderGroupedTables(currentFiltered);
+}
+
+function getCurrentFilteredData() {
+    if (activeSubStatusFilter) {
+        const parentStatus = activeStatusFilter;
+        return allMissions.filter(m => m.status === parentStatus && m.sub_status === activeSubStatusFilter);
+    }
+    if (activeStatusFilter) {
+        if (activeStatusFilter === 'all') return allMissions;
+        if (activeStatusFilter === 'On Request') return allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined');
+        if (activeStatusFilter === 'Required Review') return allMissions.filter(m => m.status === 'Completed' && m.requires_review === true);
+        return allMissions.filter(m => m.status === activeStatusFilter);
+    }
+    return allMissions;
 }
 
 // ─── Render Single Row ──────────────────────────────────────────────────────
