@@ -519,6 +519,83 @@ const missions = [
         physician: 'พญ.มาลี สุขภาพดี',
         nurse: 'พว.อรุณี แสงทอง',
         payor: 'AIA'
+    },
+    // ─── Required Review Missions (Completed but flagged for review) ────────
+    {
+        id: 27,
+        datetime: '2026-07-20T09:00:00',
+        type: 'IFT-IN',
+        mission_type: 'Fixed Wing',
+        mission_code: 'IN-20260720-BES-005',
+        mission_sub: 'IFT-N',
+        patient_name: 'นายวิรัช สมบูรณ์',
+        incident: 'HN-640088 / วิรัช สมบูรณ์',
+        diagnosis: 'Cardiac tamponade',
+        origin: 'bnrt',
+        destination: 'bkk (ศิริราช)',
+        status: 'Completed', requires_review: true,
+        start_datetime: '2026-07-20T09:00:00',
+        end_datetime: '2026-07-20T13:30:00',
+        physician: 'นพ.สมชาย รักษาดี',
+        nurse: 'พว.สุภาพร ใจดี',
+        payor: 'BDMS Insurance'
+    },
+    {
+        id: 28,
+        datetime: '2026-07-19T14:30:00',
+        type: 'IFT-OUT',
+        mission_type: 'Rotor Wing',
+        mission_code: 'OUT-20260719-RW-002',
+        mission_sub: 'HEMS',
+        patient_name: 'นางสาวพิมพ์ใจ แสนดี',
+        incident: 'HN-680245 / พิมพ์ใจ แสนดี',
+        diagnosis: 'Ruptured ectopic pregnancy',
+        origin: 'bkk (รามาธิบดี)',
+        destination: 'เกาะช้าง',
+        status: 'Completed', requires_review: true,
+        start_datetime: '2026-07-19T14:30:00',
+        end_datetime: '2026-07-19T16:45:00',
+        physician: 'พญ.มาลี สุขภาพดี',
+        nurse: 'พว.นิตยา รักษ์พยาบาล',
+        payor: 'Self-pay'
+    },
+    {
+        id: 29,
+        datetime: '2026-07-18T06:15:00',
+        type: 'IFT-IN',
+        mission_type: 'Medical escort',
+        mission_code: 'IN-20260718-ME-002',
+        mission_sub: 'ME-COM',
+        patient_name: 'Mr. David Chen',
+        incident: 'HN-720034 / David Chen',
+        diagnosis: 'Status epilepticus',
+        origin: 'Hong Kong',
+        destination: 'bkk (Bumrungrad)',
+        status: 'Completed', requires_review: true,
+        start_datetime: '2026-07-18T06:15:00',
+        end_datetime: '2026-07-18T12:00:00',
+        physician: 'นพ.ธนพล ศิริมงคล',
+        nurse: 'พว.จิราภรณ์ เมตตา',
+        payor: 'Allianz'
+    },
+    {
+        id: 30,
+        datetime: '2026-07-17T20:00:00',
+        type: 'IFT-IN',
+        mission_type: 'Ground ambulance',
+        mission_code: 'IN-20260717-GRD-003',
+        mission_sub: 'GRD',
+        patient_name: 'นายอำนาจ พลเมือง',
+        incident: 'HN-650901 / อำนาจ พลเมือง',
+        diagnosis: 'Anaphylactic shock',
+        origin: 'พัทยา',
+        destination: 'bkk (Bangkok Hospital)',
+        status: 'Completed', requires_review: true,
+        start_datetime: '2026-07-17T20:00:00',
+        end_datetime: '2026-07-17T22:30:00',
+        physician: 'นพ.ประเสริฐ กล้าหาญ',
+        nurse: 'พว.กัลยา วิชัย',
+        payor: 'Thai Health Insurance'
     }
 ];
 
@@ -587,7 +664,7 @@ function renderGroupedTables(data) {
 function renderRow(m) {
     const dt = formatDateTime(m.datetime);
     const typeBadge = getTypeBadge(m.type);
-    const statusBadge = getStatusBadge(m.status);
+    const statusBadge = getStatusBadge(m.status, m.requires_review);
 
     return `
         <tr>
@@ -650,15 +727,15 @@ function updateStatusCards() {
     const newReq = allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined').length;
     const inProgress = allMissions.filter(m => m.status === 'In Progress').length;
     const onMission = allMissions.filter(m => m.status === 'On Mission').length;
-    const returned = allMissions.filter(m => m.status === 'Required Review').length;
     const completed = allMissions.filter(m => m.status === 'Completed').length;
+    const requiredReview = allMissions.filter(m => m.status === 'Completed' && m.requires_review === true).length;
 
     document.getElementById('count-total').textContent = total;
     document.getElementById('count-new').textContent = newReq;
     document.getElementById('count-inprogress').textContent = inProgress;
     document.getElementById('count-onmission').textContent = onMission;
-    document.getElementById('count-return').textContent = returned;
     document.getElementById('count-completed').textContent = completed;
+    document.getElementById('count-return').textContent = requiredReview;
 
     // Update refresh button text
     document.querySelector('.btn-refresh').textContent = `Refresh ${total}`;
@@ -686,7 +763,10 @@ function getTypeBadge(type) {
     }
 }
 
-function getStatusBadge(status) {
+function getStatusBadge(status, requiresReview) {
+    if (status === 'Completed' && requiresReview) {
+        return '<span class="status-badge required-review">Required Review</span>';
+    }
     const statusClass = status
         ? status.toLowerCase().replace(/\s+/g, '-')
         : 'undefined';
@@ -825,6 +905,8 @@ function filterByStatus(status) {
         filtered = allMissions;
     } else if (status === 'On Request') {
         filtered = allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined');
+    } else if (status === 'Required Review') {
+        filtered = allMissions.filter(m => m.status === 'Completed' && m.requires_review === true);
     } else {
         filtered = allMissions.filter(m => m.status === status);
     }

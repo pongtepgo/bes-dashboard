@@ -860,6 +860,12 @@ body {
     border: 1px solid #e9d5ff;
 }
 
+.status-badge.required-review {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
 .status-badge.undefined {
     background: #f8fafc;
     color: #64748b;
