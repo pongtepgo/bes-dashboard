@@ -95,7 +95,7 @@ const missions = [
         diagnosis: '',
         origin: 'bnrt',
         destination: 'bho',
-        status: 'Declined',
+        status: 'Missed',
         start_datetime: '2026-07-22T09:21:00',
         end_datetime: '',
         physician: 'นพ.ประเสริฐ กล้าหาญ',
@@ -596,6 +596,45 @@ const missions = [
         physician: 'นพ.ประเสริฐ กล้าหาญ',
         nurse: 'พว.กัลยา วิชัย',
         payor: 'Thai Health Insurance'
+    },
+    // ─── Aborted Missions ───────────────────────────────────────────────────
+    {
+        id: 31,
+        datetime: '2026-07-21T10:00:00',
+        type: 'IFT-IN',
+        mission_type: 'Fixed Wing',
+        mission_code: 'IN-20260721-BES-006',
+        mission_sub: 'IFT-N',
+        patient_name: 'นายธนวัฒน์ เจริญผล',
+        incident: 'HN-680334 / ธนวัฒน์ เจริญผล',
+        diagnosis: 'Patient expired before transport',
+        origin: 'bnrt',
+        destination: 'bkk (ศิริราช)',
+        status: 'Aborted',
+        start_datetime: '2026-07-21T10:00:00',
+        end_datetime: '2026-07-21T10:45:00',
+        physician: 'นพ.สมชาย รักษาดี',
+        nurse: 'พว.สุภาพร ใจดี',
+        payor: 'BDMS Insurance'
+    },
+    {
+        id: 32,
+        datetime: '2026-07-19T07:30:00',
+        type: 'IFT-OUT',
+        mission_type: 'Rotor Wing',
+        mission_code: 'OUT-20260719-RW-003',
+        mission_sub: 'HEMS',
+        patient_name: 'นางปราณี ศรีโสภา',
+        incident: 'HN-640567 / ปราณี ศรีโสภา',
+        diagnosis: 'Weather conditions unsafe',
+        origin: 'bkk',
+        destination: 'ตราด',
+        status: 'Aborted',
+        start_datetime: '2026-07-19T07:30:00',
+        end_datetime: '2026-07-19T08:00:00',
+        physician: 'นพ.วิทยา ใจเย็น',
+        nurse: 'พว.อรุณี แสงทอง',
+        payor: 'AIA'
     }
 ];
 
@@ -689,7 +728,8 @@ function getCurrentFilteredData() {
     }
     if (activeStatusFilter) {
         if (activeStatusFilter === 'all') return allMissions;
-        if (activeStatusFilter === 'On Request') return allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined');
+        if (activeStatusFilter === 'On Request') return allMissions.filter(m => m.status === 'On Request');
+        if (activeStatusFilter === 'Missed/Aborted') return allMissions.filter(m => m.status === 'Missed' || m.status === 'Aborted');
         if (activeStatusFilter === 'Required Review') return allMissions.filter(m => m.status === 'Completed' && m.requires_review === true);
         return allMissions.filter(m => m.status === activeStatusFilter);
     }
@@ -750,7 +790,8 @@ function toggleGroup(groupKey) {
 // ─── Update Status Cards ────────────────────────────────────────────────────
 function updateStatusCards() {
     const total = allMissions.length;
-    const newReq = allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined').length;
+    const newReq = allMissions.filter(m => m.status === 'On Request').length;
+    const missedAborted = allMissions.filter(m => m.status === 'Missed' || m.status === 'Aborted').length;
     const inProgress = allMissions.filter(m => m.status === 'In Progress').length;
     const onMission = allMissions.filter(m => m.status === 'On Mission').length;
     const completed = allMissions.filter(m => m.status === 'Completed').length;
@@ -758,6 +799,7 @@ function updateStatusCards() {
 
     document.getElementById('count-total').textContent = total;
     document.getElementById('count-new').textContent = newReq;
+    document.getElementById('count-missed-aborted').textContent = missedAborted;
     document.getElementById('count-inprogress').textContent = inProgress;
     document.getElementById('count-onmission').textContent = onMission;
     document.getElementById('count-completed').textContent = completed;
@@ -930,7 +972,9 @@ function filterByStatus(status) {
     if (status === 'all') {
         filtered = allMissions;
     } else if (status === 'On Request') {
-        filtered = allMissions.filter(m => m.status === 'On Request' || m.status === 'Declined');
+        filtered = allMissions.filter(m => m.status === 'On Request');
+    } else if (status === 'Missed/Aborted') {
+        filtered = allMissions.filter(m => m.status === 'Missed' || m.status === 'Aborted');
     } else if (status === 'Required Review') {
         filtered = allMissions.filter(m => m.status === 'Completed' && m.requires_review === true);
     } else {
@@ -1048,6 +1092,7 @@ function setCardActiveState(status) {
     const cardMap = {
         'all': '.card-total',
         'On Request': '.card-new',
+        'Missed/Aborted': '.card-missed-aborted',
         'In Progress': '.card-inprogress',
         'On Mission': '.card-onmission',
         'Completed': '.card-completed',
