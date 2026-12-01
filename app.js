@@ -638,7 +638,9 @@ const missions = [
     }
 ];
 
-let allMissions = [...missions];
+// Extended mock data (2026-07-29 → 2026-12-31) comes from mock-data-extended.js
+const baseMissions = [...missions, ...(typeof extraMissions !== 'undefined' ? extraMissions : [])];
+let allMissions = [...baseMissions];
 let currentSort = { col: -1, asc: true };
 
 // ─── Initialize ─────────────────────────────────────────────────────────────
@@ -658,6 +660,13 @@ function updateDateTime() {
         hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
     document.getElementById('header-date').textContent = `Date: ${dateStr}`;
+    const clockParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+    }).formatToParts(now).map(p => [p.type, p.value]));
+    document.getElementById('clock-date').textContent =
+        `${clockParts.weekday}, ${clockParts.day} ${clockParts.month} ${clockParts.year}`;
+    document.getElementById('clock-time').textContent =
+        now.toLocaleTimeString('en-GB', { hour12: false });
     document.getElementById('header-time').textContent = `เวลา: ${timeStr}`;
 }
 
@@ -677,6 +686,7 @@ const missionGroups = {
 
 // ─── Render Grouped Tables ──────────────────────────────────────────────────
 let groupSortState = {};
+let lastRenderedData = allMissions;
 
 function renderGroupedTables(data) {
     Object.keys(missionGroups).forEach(groupKey => {
@@ -707,6 +717,8 @@ function renderGroupedTables(data) {
             tbody.innerHTML = filtered.map(m => renderRow(m)).join('');
         }
     });
+    lastRenderedData = data;
+    if (missionView === 'calendar') renderCalendar();
 }
 
 function sortGroup(groupKey, colField) {
@@ -788,27 +800,26 @@ function toggleGroup(groupKey) {
 }
 
 // ─── Update Status Cards ────────────────────────────────────────────────────
-function updateStatusCards() {
-    const total = allMissions.length;
-    const newReq = allMissions.filter(m => m.status === 'On Request').length;
-    const missedAborted = allMissions.filter(m => m.status === 'Missed' || m.status === 'Aborted').length;
-    const inProgress = allMissions.filter(m => m.status === 'In Progress').length;
-    const onMission = allMissions.filter(m => m.status === 'On Mission').length;
-    const completed = allMissions.filter(m => m.status === 'Completed').length;
-    const requiredReview = allMissions.filter(m => m.status === 'Completed' && m.requires_review === true).length;
-
-    document.getElementById('count-total').textContent = total;
-    document.getElementById('count-new').textContent = newReq;
-    document.getElementById('count-missed-aborted').textContent = missedAborted;
-    document.getElementById('count-inprogress').textContent = inProgress;
-    document.getElementById('count-onmission').textContent = onMission;
-    document.getElementById('count-completed').textContent = completed;
-    document.getElementById('count-return').textContent = requiredReview;
-
-    // Update refresh button text
-    document.querySelector('.btn-refresh').textContent = `Refresh ${total}`;
+function typeBreakdown(list) {
+    const inCount = list.filter(m => m.type === 'IFT-IN').length;
+    const outCount = list.filter(m => m.type === 'IFT-OUT').length;
+    return `IN: ${inCount} · OUT: ${outCount} · Other: ${list.length - inCount - outCount}`;
 }
-
+function updateStatusCards() {
+    const groups = {
+        total: allMissions,
+        new: allMissions.filter(m => m.status === 'On Request'),
+        'missed-aborted': allMissions.filter(m => m.status === 'Missed' || m.status === 'Aborted'),
+        inprogress: allMissions.filter(m => m.status === 'In Progress'),
+        onmission: allMissions.filter(m => m.status === 'On Mission'),
+        completed: allMissions.filter(m => m.status === 'Completed'),
+        return: allMissions.filter(m => m.status === 'Completed' && m.requires_review === true)
+    };
+    Object.entries(groups).forEach(([key, list]) => {
+        document.getElementById(`count-${key}`).textContent = list.length;
+        document.getElementById(`types-${key}`).textContent = typeBreakdown(list);
+    });
+}
 // ─── Format Helpers ─────────────────────────────────────────────────────────
 function formatDateTime(dateStr) {
     if (!dateStr) return { time: '--:--', date: '--' };
@@ -859,9 +870,9 @@ function setView(view, btn) {
 // ─── Filter by Resource (Dropdown) ──────────────────────────────────────────
 function filterByResource(value) {
     if (value === 'all') {
-        allMissions = [...missions];
+        allMissions = [...baseMissions];
     } else {
-        allMissions = missions.filter(m => m.type === value);
+        allMissions = baseMissions.filter(m => m.type === value);
     }
     // Re-apply date filter if active
     applyDateFilter();
@@ -873,15 +884,13 @@ function filterByResource(value) {
 
 // ─── Filter by Date Range ───────────────────────────────────────────────────
 function filterByDateRange() {
-    const startInput = document.getElementById('filter-start-date').value;
-    const endInput = document.getElementById('filter-end-date').value;
 
     // Reset to base (respect resource filter)
     const resourceValue = document.getElementById('resource-select').value;
     if (resourceValue === 'all') {
-        allMissions = [...missions];
+        allMissions = [...baseMissions];
     } else {
-        allMissions = missions.filter(m => m.type === resourceValue);
+        allMissions = baseMissions.filter(m => m.type === resourceValue);
     }
 
     // Apply date filter
@@ -893,17 +902,31 @@ function filterByDateRange() {
     updateStatusCards();
     renderGroupedTables(allMissions);
 
-    // Update subtitle
-    if (startInput || endInput) {
-        const startStr = startInput ? new Date(startInput).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' }) : '...';
-        const endStr = endInput ? new Date(endInput).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' }) : '...';
-        document.getElementById('brief-subtitle').textContent = `Showing missions from ${startStr} to ${endStr}`;
-    }
+    updateRangeSubtitle();
+}
+// Combined date + time value ('YYYY-MM-DDTHH:MM'), or '' when no date is chosen
+function getRangeValue(which) {
+    const date = document.getElementById(`filter-${which}-date`).value;
+    if (!date) return '';
+    const time = document.getElementById(`filter-${which}-time`).value || '00:00';
+    return `${date}T${time}`;
+}
+function formatRangeValue(value) {
+    if (!value) return '...';
+    const [d, t] = value.split('T');
+    const [y, m, day] = d.split('-');
+    return `${day}-${m}-${y} ${t}`;
+}
+function updateRangeSubtitle() {
+    const start = getRangeValue('start');
+    const end = getRangeValue('end');
+    document.getElementById('brief-subtitle').textContent =
+        (start || end) ? `${formatRangeValue(start)} - ${formatRangeValue(end)}` : 'All dates';
 }
 
 function applyDateFilter() {
-    const startInput = document.getElementById('filter-start-date').value;
-    const endInput = document.getElementById('filter-end-date').value;
+    const startInput = getRangeValue('start');
+    const endInput = getRangeValue('end');
 
     if (startInput) {
         const startTime = new Date(startInput).getTime();
@@ -918,14 +941,16 @@ function applyDateFilter() {
 function clearDateFilter() {
     document.getElementById('filter-start-date').value = '';
     document.getElementById('filter-end-date').value = '';
-    document.getElementById('brief-subtitle').textContent = 'Summary missions';
+    document.getElementById('filter-start-time').value = '00:00';
+    document.getElementById('filter-end-time').value = '00:00';
+    updateRangeSubtitle();
 
     // Reset with resource filter only
     const resourceValue = document.getElementById('resource-select').value;
     if (resourceValue === 'all') {
-        allMissions = [...missions];
+        allMissions = [...baseMissions];
     } else {
-        allMissions = missions.filter(m => m.type === resourceValue);
+        allMissions = baseMissions.filter(m => m.type === resourceValue);
     }
 
     activeStatusFilter = null;
@@ -1108,4 +1133,338 @@ function clearCardActiveState() {
     document.querySelectorAll('.status-card').forEach(card => {
         card.classList.remove('active-filter');
     });
+}
+
+// ─── Mission View (List / Calendar) ─────────────────────────────────────────
+let missionView = 'list';
+let calView = 'month';          // 'day' | 'week' | 'month' | 'year'
+let calAnchor = null;           // Date that decides which period is displayed
+let selectedDay = null;         // Date whose cases are listed in the side panel
+let selectedMissionId = null;   // Case shown in the detail panel
+const expandedCalendarDays = new Set();
+const CAL_MAX_CHIPS = 3;
+const CAL_WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const CAL_VIEWS = [['day', 'วัน'], ['week', 'สัปดาห์'], ['month', 'เดือน'], ['year', 'ปี']];
+
+function setMissionView(view) {
+    missionView = view;
+    document.getElementById('view-btn-list').classList.toggle('active', view === 'list');
+    document.getElementById('view-btn-calendar').classList.toggle('active', view === 'calendar');
+    document.getElementById('list-view').hidden = view !== 'list';
+    document.getElementById('calendar-view').hidden = view !== 'calendar';
+    if (view === 'calendar') renderCalendar();
+}
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+// ─── Date helpers ───
+function dateKey(d) {
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${mm}-${dd}`;
+}
+function parseKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function startOfWeek(d) { return addDays(d, -d.getDay()); }
+function groupMissionsByDay(data) {
+    const byDay = {};
+    let undated = 0;
+    data.forEach(m => {
+        const d = new Date(m.datetime);
+        if (isNaN(d.getTime())) { undated++; return; }
+        (byDay[dateKey(d)] = byDay[dateKey(d)] || []).push(m);
+    });
+    Object.values(byDay).forEach(list =>
+        list.sort((a, b) => new Date(a.datetime) - new Date(b.datetime)));
+    return { byDay, undated };
+}
+// Initial day: today if it has missions, otherwise the day of the latest mission.
+function pickInitialDay(data) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dates = data.map(m => new Date(m.datetime)).filter(d => !isNaN(d.getTime()));
+    if (dates.length === 0) return today;
+    if (dates.some(d => dateKey(d) === dateKey(today))) return today;
+    const latest = new Date(Math.max(...dates.map(d => d.getTime())));
+    return new Date(latest.getFullYear(), latest.getMonth(), latest.getDate());
+}
+// Returns [start, endExclusive) of the displayed period
+function getPeriodRange() {
+    const a = calAnchor;
+    switch (calView) {
+        case 'day':  return [a, addDays(a, 1)];
+        case 'week': { const s = startOfWeek(a); return [s, addDays(s, 7)]; }
+        case 'year': return [new Date(a.getFullYear(), 0, 1), new Date(a.getFullYear() + 1, 0, 1)];
+        default:     return [new Date(a.getFullYear(), a.getMonth(), 1), new Date(a.getFullYear(), a.getMonth() + 1, 1)];
+    }
+}
+function getPeriodTitle() {
+    const a = calAnchor;
+    const [start, end] = getPeriodRange();
+    switch (calView) {
+        case 'day':
+            return a.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        case 'week': {
+            const last = addDays(end, -1);
+            const from = start.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+            const to = last.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+            return `${from} – ${to}`;
+        }
+        case 'year':
+            return a.toLocaleDateString('th-TH', { year: 'numeric' });
+        default:
+            return a.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+    }
+}
+// ─── Navigation / selection ───
+function setCalView(view) {
+    calView = view;
+    if (selectedDay) calAnchor = selectedDay;
+    renderCalendar();
+}
+function shiftCalendar(delta) {
+    const a = calAnchor;
+    if (calView === 'day') calAnchor = addDays(a, delta);
+    else if (calView === 'week') calAnchor = addDays(a, 7 * delta);
+    else if (calView === 'month') calAnchor = new Date(a.getFullYear(), a.getMonth() + delta, 1);
+    else calAnchor = new Date(a.getFullYear() + delta, a.getMonth(), 1);
+    renderCalendar();
+}
+function goToCalendarToday() {
+    const now = new Date();
+    calAnchor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    selectedDay = calAnchor;
+    selectedMissionId = null;
+    renderCalendar();
+}
+function selectDay(key) {
+    selectedDay = parseKey(key);
+    calAnchor = selectedDay;
+    selectedMissionId = null;
+    renderCalendar();
+}
+function openMonthFromYear(monthIndex) {
+    calAnchor = new Date(calAnchor.getFullYear(), monthIndex, 1);
+    calView = 'month';
+    renderCalendar();
+}
+function openMission(id) {
+    const m = (lastRenderedData || []).find(x => x.id === id);
+    if (!m) return;
+    const d = new Date(m.datetime);
+    if (!isNaN(d.getTime())) {
+        selectedDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        calAnchor = selectedDay;
+    }
+    selectedMissionId = id;
+    renderCalendar();
+}
+function closeMissionDetail() {
+    selectedMissionId = null;
+    renderCalendar();
+}
+function toggleCalendarDay(key) {
+    if (expandedCalendarDays.has(key)) expandedCalendarDays.delete(key);
+    else expandedCalendarDays.add(key);
+    renderCalendar();
+}
+// ─── Rendering: shared pieces ───
+function statusClassOf(m) {
+    if (m.status === 'Completed' && m.requires_review) return 'required-review';
+    return m.status ? m.status.toLowerCase().replace(/\s+/g, '-') : 'undefined';
+}
+function renderChip(m) {
+    const t = formatDateTime(m.datetime).time;
+    const label = `${t} ${m.mission_code || m.type || ''}`;
+    const title = `${m.mission_code || '-'} | ${m.mission_type || '-'} | ${m.status || '-'}`;
+    const sel = m.id === selectedMissionId ? ' cal-chip-selected' : '';
+    return `<button class="cal-chip ${statusClassOf(m)}${sel}" title="${escapeHtml(title)}" onclick="event.stopPropagation(); openMission(${Number(m.id)})">${escapeHtml(label)}</button>`;
+}
+function renderDayCell(date, list, opts = {}) {
+    const key = dateKey(date);
+    const expanded = expandedCalendarDays.has(key);
+    const limit = opts.maxChips ?? Infinity;
+    const visible = expanded ? list : list.slice(0, limit);
+    let more = '';
+    if (list.length > limit) {
+        more = `<button class="cal-more" onclick="event.stopPropagation(); toggleCalendarDay('${key}')">${expanded ? 'ย่อ' : `+${list.length - limit} เพิ่มเติม`}</button>`;
+    }
+    const cls = ['cal-cell'];
+    if (key === dateKey(new Date())) cls.push('cal-today');
+    if (selectedDay && key === dateKey(selectedDay)) cls.push('cal-selected');
+    if (opts.tall) cls.push('cal-cell-tall');
+    return `
+        <div class="${cls.join(' ')}" onclick="selectDay('${key}')">
+            <div class="cal-day-number">${date.getDate()}</div>
+            ${visible.map(renderChip).join('')}${more}
+        </div>`;
+}
+// ─── Rendering: views ───
+function renderMonthView(byDay) {
+    const year = calAnchor.getFullYear();
+    const month = calAnchor.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+    let cells = '';
+    for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - firstWeekday + 1;
+        if (dayNum < 1 || dayNum > daysInMonth) { cells += '<div class="cal-cell cal-cell-empty"></div>'; continue; }
+        const date = new Date(year, month, dayNum);
+        cells += renderDayCell(date, byDay[dateKey(date)] || [], { maxChips: CAL_MAX_CHIPS });
+    }
+    return `<div class="cal-grid">
+        ${CAL_WEEKDAYS.map(w => `<div class="cal-weekday">${w}</div>`).join('')}${cells}</div>`;
+}
+function renderWeekView(byDay) {
+    const start = startOfWeek(calAnchor);
+    let heads = '', cells = '';
+    for (let i = 0; i < 7; i++) {
+        const date = addDays(start, i);
+        heads += `<div class="cal-weekday">${CAL_WEEKDAYS[i]} ${date.getDate()}</div>`;
+        cells += renderDayCell(date, byDay[dateKey(date)] || [], { tall: true });
+    }
+    return `<div class="cal-grid">${heads}${cells}</div>`;
+}
+function renderDayView(byDay) {
+    const list = byDay[dateKey(calAnchor)] || [];
+    let rows = '';
+    for (let h = 0; h < 24; h++) {
+        const inHour = list.filter(m => new Date(m.datetime).getHours() === h);
+        rows += `
+            <div class="cal-hour-row${inHour.length ? ' has-items' : ''}">
+                <div class="cal-hour-label">${String(h).padStart(2, '0')}:00</div>
+                <div class="cal-hour-items">${inHour.map(renderChip).join('')}</div>
+            </div>`;
+    }
+    return `<div class="cal-day-timeline">${rows}</div>`;
+}
+function renderYearView(byDay) {
+    const year = calAnchor.getFullYear();
+    const todayKey = dateKey(new Date());
+    let months = '';
+    for (let mi = 0; mi < 12; mi++) {
+        const first = new Date(year, mi, 1);
+        const daysInMonth = new Date(year, mi + 1, 0).getDate();
+        let count = 0;
+        let cells = '';
+        for (let i = 0; i < first.getDay(); i++) cells += '<span class="cal-mini-empty"></span>';
+        for (let d = 1; d <= daysInMonth; d++) {
+            const key = dateKey(new Date(year, mi, d));
+            const n = (byDay[key] || []).length;
+            count += n;
+            const cls = ['cal-mini-day'];
+            if (n) cls.push(n >= 4 ? 'heat-3' : n >= 2 ? 'heat-2' : 'heat-1');
+            if (key === todayKey) cls.push('cal-mini-today');
+            if (selectedDay && key === dateKey(selectedDay)) cls.push('cal-mini-selected');
+            cells += `<button class="${cls.join(' ')}" title="${n} missions" onclick="selectDay('${key}')">${d}</button>`;
+        }
+        const name = first.toLocaleDateString('th-TH', { month: 'long' });
+        months += `
+            <div class="cal-mini-month">
+                <button class="cal-mini-title" onclick="openMonthFromYear(${mi})">${name}<span>${count}</span></button>
+                <div class="cal-mini-grid">
+                    ${CAL_WEEKDAYS.map(w => `<span class="cal-mini-wd">${w.charAt(0)}</span>`).join('')}${cells}
+                </div>
+            </div>`;
+    }
+    return `<div class="cal-year-grid">${months}</div>`;
+}
+// ─── Rendering: side panel ───
+function renderSidePanel(byDay) {
+    const mission = selectedMissionId != null
+        ? (lastRenderedData || []).find(m => m.id === selectedMissionId) : null;
+    if (mission) return renderMissionDetail(mission);
+    if (!selectedDay) {
+        return '<div class="cal-side-empty">เลือกวันที่เพื่อดู case</div>';
+    }
+    const list = byDay[dateKey(selectedDay)] || [];
+    const title = selectedDay.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const items = list.length === 0
+        ? '<div class="cal-side-empty">ไม่มี case ในวันนี้</div>'
+        : list.map(m => `
+            <button class="cal-case-item" onclick="openMission(${Number(m.id)})">
+                <div class="cal-case-top">
+                    <span class="cal-case-time">${escapeHtml(formatDateTime(m.datetime).time)}</span>
+                    ${getStatusBadge(m.status, m.requires_review)}
+                </div>
+                <div class="cal-case-code">${escapeHtml(m.mission_code || '-')}</div>
+                <div class="cal-case-meta">${escapeHtml(m.mission_type || '-')} · ${escapeHtml(m.origin || '-')} → ${escapeHtml(m.destination || '-')}</div>
+            </button>`).join('');
+    return `
+        <div class="cal-side-header">
+            <div class="cal-side-title">${title}</div>
+            <div class="cal-side-count">${list.length} cases</div>
+        </div>
+        <div class="cal-case-list">${items}</div>`;
+}
+function renderMissionDetail(m) {
+    const fmt = v => {
+        if (!v) return '-';
+        const f = formatDateTime(v);
+        return `${f.date} ${f.time}`;
+    };
+    const rows = [
+        ['Case ID', escapeHtml(m.mission_code || '-')],
+        ['Type', getTypeBadge(m.type)],
+        ['Mission Type', escapeHtml([m.mission_type, m.mission_sub].filter(Boolean).join(' / ') || '-')],
+        ['Status', getStatusBadge(m.status, m.requires_review) + (m.sub_status ? ` <span class="cal-detail-sub">${escapeHtml(m.sub_status)}</span>` : '')],
+        ['Patient', escapeHtml(m.patient_name || '-')],
+        ['HN / Name', escapeHtml(m.incident || '-')],
+        ['Diagnosis', escapeHtml(m.diagnosis || '-')],
+        ['Origin', escapeHtml(m.origin || '-')],
+        ['Destination', escapeHtml(m.destination || '-')],
+        ['Date/Time', escapeHtml(fmt(m.datetime))],
+        ['Start', escapeHtml(fmt(m.start_datetime || m.datetime))],
+        ['End', escapeHtml(fmt(m.end_datetime))],
+        ['Physician', escapeHtml(m.physician || '-')],
+        ['Nurse', escapeHtml(m.nurse || '-')],
+        ['Payor', escapeHtml(m.payor || '-')]
+    ];
+    return `
+        <div class="cal-side-header">
+            <button class="btn-action" onclick="closeMissionDetail()">← กลับ</button>
+            <div class="cal-side-title">รายละเอียด Case</div>
+        </div>
+        <dl class="cal-detail">
+            ${rows.map(([k, v]) => `<div class="cal-detail-row"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+        </dl>`;
+}
+// ─── Rendering: calendar shell ───
+function renderCalendar() {
+    const container = document.getElementById('calendar-view');
+    const data = lastRenderedData || [];
+    if (!selectedDay) selectedDay = pickInitialDay(data);
+    if (!calAnchor) calAnchor = selectedDay;
+    const { byDay, undated } = groupMissionsByDay(data);
+    const [start, end] = getPeriodRange();
+    const periodCount = data.filter(m => {
+        const d = new Date(m.datetime);
+        return !isNaN(d.getTime()) && d >= start && d < end;
+    }).length;
+    const body = { day: renderDayView, week: renderWeekView, month: renderMonthView, year: renderYearView }[calView](byDay);
+    container.innerHTML = `
+        <div class="cal-toolbar">
+            <div class="cal-nav">
+                <button class="btn-action" onclick="shiftCalendar(-1)" aria-label="ก่อนหน้า">◀</button>
+                <button class="btn-action" onclick="goToCalendarToday()">วันนี้</button>
+                <button class="btn-action" onclick="shiftCalendar(1)" aria-label="ถัดไป">▶</button>
+            </div>
+            <div class="cal-title">${escapeHtml(getPeriodTitle())}</div>
+            <div class="cal-toolbar-right">
+                <div class="view-toggle" role="group" aria-label="Calendar range">
+                    ${CAL_VIEWS.map(([v, label]) => `<button class="view-toggle-btn${v === calView ? ' active' : ''}" onclick="setCalView('${v}')">${label}</button>`).join('')}
+                </div>
+                <div class="cal-summary">${periodCount} missions${undated ? ` · ${undated} ไม่มีวันที่` : ''}</div>
+            </div>
+        </div>
+        <div class="cal-layout">
+            <div class="cal-main">${body}</div>
+            <aside class="cal-side">${renderSidePanel(byDay)}</aside>
+        </div>`;
 }

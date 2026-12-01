@@ -59,106 +59,94 @@
         <!-- Sub Header -->
         <div class="sub-header">
             <div class="sub-header-left">
-                <h1 class="brief-title">MEDEVAC CASES LIST</h1>
-                <p class="brief-sub" id="brief-subtitle">Summary missions</p>
+                <h1 class="brief-title">All Case</h1>
+                <p class="brief-sub" id="brief-subtitle">All dates</p>
             </div>
             <div class="sub-header-right">
+                <div class="live-clock">
+                    <span id="clock-date">-</span>
+                    <strong id="clock-time">--:--:--</strong>
+                </div>
                 <div class="date-range-filter">
                     <div class="date-input-group">
-                        <label>Start Date/Time</label>
-                        <input type="datetime-local" id="filter-start-date" onchange="filterByDateRange()">
+                        <label>Start</label>
+                        <div class="date-time-pair">
+                            <input type="date" id="filter-start-date" onchange="filterByDateRange()" aria-label="Start date">
+                            <input type="time" id="filter-start-time" value="00:00" onchange="filterByDateRange()" aria-label="Start time">
+                        </div>
                     </div>
                     <div class="date-input-group">
-                        <label>End Date/Time</label>
-                        <input type="datetime-local" id="filter-end-date" onchange="filterByDateRange()">
+                        <label>End</label>
+                        <div class="date-time-pair">
+                            <input type="date" id="filter-end-date" onchange="filterByDateRange()" aria-label="End date">
+                            <input type="time" id="filter-end-time" value="00:00" onchange="filterByDateRange()" aria-label="End time">
+                        </div>
                     </div>
-                    <button class="btn-clear-date" onclick="clearDateFilter()">✕ Clear</button>
+                    <button class="btn-clear-date" onclick="clearDateFilter()">↺ Clear</button>
                 </div>
-                <div class="resource-filter">
-                    <label>Service Type</label>
+            </div>
+        </div>
+        <!-- Status Overview -->
+        <div class="overview-bar">
+            <div class="overview-left">
+                <h2 class="overview-title">Status Overview</h2>
+                <label class="type-filter">
+                    <span>Types</span>
                     <select id="resource-select" onchange="filterByResource(this.value)">
                         <option value="all">All</option>
                         <option value="IFT-IN">IFT-IN</option>
                         <option value="IFT-OUT">IFT-OUT</option>
                         <option value="OTHER">OTHER</option>
                     </select>
-                </div>
+                </label>
             </div>
+            <button class="btn-refresh" onclick="loadDashboard()">↻ Refresh</button>
         </div>
-
-        <!-- Filter Bar -->
-        <div class="filter-bar">
-            <div class="filter-left">
-                <div class="staff-filter-group">
-                    <div class="staff-filter">
-                        <label>MCP</label>
-                        <select id="filter-mcd1">
-                            <option value="">-- เลือก --</option>
-                            <option value="นพ.สมชาย รักษาดี">นพ.สมชาย รักษาดี</option>
-                            <option value="นพ.วิทยา ใจเย็น">นพ.วิทยา ใจเย็น</option>
-                            <option value="พญ.มาลี สุขภาพดี">พญ.มาลี สุขภาพดี</option>
-                            <option value="นพ.ประเสริฐ กล้าหาญ">นพ.ประเสริฐ กล้าหาญ</option>
-                        </select>
-                    </div>
-                    <div class="staff-filter">
-                        <label>MCN</label>
-                        <select id="filter-mcn">
-                            <option value="">-- เลือก --</option>
-                            <option value="พว.สุภาพร ใจดี">พว.สุภาพร ใจดี</option>
-                            <option value="พว.นิตยา รักษ์พยาบาล">พว.นิตยา รักษ์พยาบาล</option>
-                            <option value="พว.อรุณี แสงทอง">พว.อรุณี แสงทอง</option>
-                            <option value="พว.จิราภรณ์ เมตตา">พว.จิราภรณ์ เมตตา</option>
-                        </select>
-                    </div>
-                    <div class="staff-filter">
-                        <label>Medevac Supervisor</label>
-                        <select id="filter-supervisor">
-                            <option value="">-- เลือก --</option>
-                            <option value="คุณอนันต์ ศรีสุข">คุณอนันต์ ศรีสุข</option>
-                            <option value="คุณวิภา จันทร์เพ็ญ">คุณวิภา จันทร์เพ็ญ</option>
-                            <option value="คุณธนา พลศักดิ์">คุณธนา พลศักดิ์</option>
-                            <option value="คุณปิยะ รักงาน">คุณปิยะ รักงาน</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="filter-right">
-                <button class="btn-refresh" onclick="loadDashboard()">Refresh 18</button>
-            </div>
-        </div>
-
         <!-- Status Cards -->
         <div class="status-cards">
             <div class="status-card card-total" onclick="filterByStatus('all')">
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                <span class="card-value" id="count-total">0</span>
                 <span class="card-label">Total</span>
-                <span class="card-value" id="count-total">18</span>
+                <span class="card-sub" id="types-total">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-new" onclick="filterByStatus('On Request')">
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                <span class="card-value" id="count-new">0</span>
                 <span class="card-label">New Request</span>
-                <span class="card-value" id="count-new">4</span>
+                <span class="card-sub" id="types-new">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-missed-aborted" onclick="filterByStatus('Missed/Aborted')">
-                <span class="card-label">Missed / Aborted</span>
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                 <span class="card-value" id="count-missed-aborted">0</span>
+                <span class="card-label">Missed / Aborted</span>
+                <span class="card-sub" id="types-missed-aborted">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-inprogress" onclick="filterByStatus('In Progress')">
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                <span class="card-value" id="count-inprogress">0</span>
                 <span class="card-label">In Progress</span>
-                <span class="card-value" id="count-inprogress">8</span>
+                <span class="card-sub" id="types-inprogress">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-onmission" onclick="filterByStatus('On Mission')">
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
+                <span class="card-value" id="count-onmission">0</span>
                 <span class="card-label">On Mission</span>
-                <span class="card-value" id="count-onmission">6</span>
+                <span class="card-sub" id="types-onmission">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-completed" onclick="filterByStatus('Completed')">
-                <span class="card-label">Completed</span>
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
                 <span class="card-value" id="count-completed">0</span>
+                <span class="card-label">Completed</span>
+                <span class="card-sub" id="types-completed">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
             <div class="status-card card-return" onclick="filterByStatus('Required Review')">
-                <span class="card-label">Required Review</span>
+                <span class="card-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><polyline points="9 14 11 16 15 12"/></svg></span>
                 <span class="card-value" id="count-return">0</span>
+                <span class="card-label">Required Review</span>
+                <span class="card-sub" id="types-return">IN: 0 · OUT: 0 · Other: 0</span>
             </div>
         </div>
-
         <!-- Sub-Status Cards (In Progress breakdown) -->
         <div class="sub-status-cards" id="sub-status-cards-inprogress" style="display:none;">
             <div class="sub-status-label">In Progress breakdown:</div>
@@ -202,11 +190,16 @@
             <div class="mission-header">
                 <h2>Mission List</h2>
                 <div class="mission-actions">
+                    <div class="view-toggle" role="group" aria-label="Mission view">
+                        <button class="view-toggle-btn active" id="view-btn-list" onclick="setMissionView('list')">☰ List</button>
+                        <button class="view-toggle-btn" id="view-btn-calendar" onclick="setMissionView('calendar')">📅 Calendar</button>
+                    </div>
                     <button class="btn-action btn-report">📄 Daily Report</button>
                     <button class="btn-action btn-columns">⚙ Column</button>
                 </div>
             </div>
 
+            <div id="list-view">
             <!-- Fixed Wing Group -->
             <div class="mission-group">
                 <div class="group-header" onclick="toggleGroup('fixed-wing')">
@@ -346,9 +339,12 @@
                     </div>
                 </div>
             </div>
+            </div><!-- /list-view -->
+            <div id="calendar-view" class="calendar-view" hidden></div>
         </div>
     </div>
 
+    <script src="mock-data-extended.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
